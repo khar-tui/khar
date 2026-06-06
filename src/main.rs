@@ -1,3 +1,4 @@
+use anyhow::Result;
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -23,7 +24,7 @@ enum Commands {
     },
 }
 
-fn main() {
+fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
@@ -34,4 +35,6 @@ fn main() {
             println!("Inspect command selected with item={}", item);
         }
     }
+
+    Ok(())
 }
