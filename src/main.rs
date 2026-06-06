@@ -55,3 +55,50 @@ fn run(cli: Cli) -> Result<()> {
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_send_subcommand() {
+        let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
+
+        match cli.command {
+            Commands::Send { url } => assert_eq!(url, "https://example.com"),
+            _ => panic!("Expected send command"),
+        }
+    }
+
+    #[test]
+    fn parse_inspect_subcommand() {
+        let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
+
+        match cli.command {
+            Commands::Inspect { item } => assert_eq!(item, "env"),
+            _ => panic!("Expected inspect command"),
+        }
+    }
+
+    #[test]
+    fn parse_missing_subcommand_errors() {
+        assert!(Cli::try_parse_from(["courier"]).is_err());
+    }
+
+    #[test]
+    fn parse_invalid_subcommand_errors() {
+        assert!(Cli::try_parse_from(["courier", "invalid"]).is_err());
+    }
+
+    #[test]
+    fn run_send_returns_ok() {
+        let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
+        assert!(run(cli).is_ok());
+    }
+
+    #[test]
+    fn run_inspect_returns_ok() {
+        let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
+        assert!(run(cli).is_ok());
+    }
+}
