@@ -2,6 +2,9 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use log::{debug, error, info};
 
+mod http;
+use crate::http::{execute_request, RequestRecord};
+
 #[derive(Parser, Debug)]
 #[command(author, version, about = "The Courier CLI application", long_about = None)]
 struct Cli {
@@ -25,12 +28,13 @@ enum Commands {
     },
 }
 
-fn main() -> Result<()> {
+#[tokio::main]
+async fn main() -> Result<()> {
     env_logger::init();
     let cli = Cli::parse();
     debug!("Parsed CLI args: {:?}", cli);
 
-    if let Err(err) = run(cli) {
+    if let Err(err) = run(cli).await {
         error!("Application error: {}", err);
         return Err(err);
     }
@@ -38,14 +42,15 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn run(cli: Cli) -> Result<()> {
+async fn run(cli: Cli) -> Result<()> {
     info!("Starting Courier CLI");
     debug!("CLI command: {:?}", cli.command);
 
     match cli.command {
         Commands::Send { url } => {
             info!("Send command selected");
-            println!("Send command selected with url={}", url);
+            let request_record = execute_request(&url).await?;
+            display_request_record(&request_record);
         }
         Commands::Inspect { item } => {
             info!("Inspect command selected");
@@ -54,6 +59,16 @@ fn run(cli: Cli) -> Result<()> {
     }
 
     Ok(())
+}
+
+fn display_request_record(record: &RequestRecord) {
+    println!("Request URL: {}", record.url);
+    println!("Status: {}", record.status);
+    println!("Headers:");
+    for (name, value) in &record.headers {
+        println!("  {}: {}", name, value);
+    }
+    println!("\nBody:\n{}", record.body);
 }
 
 #[cfg(test)]
