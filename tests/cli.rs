@@ -7,9 +7,9 @@ fn inspect_command_outputs_item() {
     let mut cmd = Command::cargo_bin("the-courier").unwrap();
     cmd.arg("inspect").arg("--item").arg("env");
 
-    cmd.assert()
-        .success()
-        .stdout(predicate::str::contains("Inspect command selected with item=env"));
+    cmd.assert().success().stdout(predicate::str::contains(
+        "Inspect command selected with item=env",
+    ));
 }
 
 #[test]

@@ -7,7 +7,11 @@ use crate::config::AppConfig;
 use crate::events::{AppEvent, AppEventSender};
 use crate::state::RequestRecord;
 
-pub async fn execute_request(url: &str, config: &AppConfig, event_tx: &AppEventSender) -> Result<RequestRecord> {
+pub async fn execute_request(
+    url: &str,
+    config: &AppConfig,
+    event_tx: &AppEventSender,
+) -> Result<RequestRecord> {
     let method = "GET".to_string();
     let start = Instant::now();
     let client = Client::new();
@@ -15,12 +19,18 @@ pub async fn execute_request(url: &str, config: &AppConfig, event_tx: &AppEventS
     let target_url = if url.starts_with("http://") || url.starts_with("https://") {
         url.to_string()
     } else if let Some(base) = &config.base_url {
-        format!("{}/{}", base.trim_end_matches('/'), url.trim_start_matches('/'))
+        format!(
+            "{}/{}",
+            base.trim_end_matches('/'),
+            url.trim_start_matches('/')
+        )
     } else {
         url.to_string()
     };
 
-    let mut request = client.get(&target_url).timeout(Duration::from_secs(config.timeout_secs));
+    let mut request = client
+        .get(&target_url)
+        .timeout(Duration::from_secs(config.timeout_secs));
     for (name, value) in &config.default_headers {
         request = request.header(name, value);
     }
@@ -40,6 +50,8 @@ pub async fn execute_request(url: &str, config: &AppConfig, event_tx: &AppEventS
         timestamp: Utc::now(),
     };
 
-    let _ = event_tx.send(AppEvent::RequestCompleted(request_record.clone())).await;
+    let _ = event_tx
+        .send(AppEvent::RequestCompleted(request_record.clone()))
+        .await;
     Ok(request_record)
 }

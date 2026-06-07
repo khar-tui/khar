@@ -9,7 +9,7 @@ mod hooks;
 mod http;
 mod state;
 use crate::config::AppConfig;
-use crate::events::{channel, AppEvent, AppEventSender};
+use crate::events::{AppEvent, AppEventSender, channel};
 use crate::hooks::Hooks;
 use crate::http::execute_request;
 use crate::state::RequestRecord;
@@ -104,4 +104,3 @@ fn display_request_record(record: &RequestRecord) {
     }
     println!("\nBody:\n{}", record.body);
 }
-
