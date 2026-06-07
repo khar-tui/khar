@@ -3,7 +3,9 @@ use clap::{Parser, Subcommand};
 use log::{debug, error, info};
 
 mod http;
-use crate::http::{execute_request, RequestRecord};
+mod state;
+use crate::http::execute_request;
+use crate::state::RequestRecord;
 
 #[derive(Parser, Debug)]
 #[command(author, version, about = "The Courier CLI application", long_about = None)]
@@ -62,11 +64,14 @@ async fn run(cli: Cli) -> Result<()> {
 }
 
 fn display_request_record(record: &RequestRecord) {
+    println!("Request method: {}", record.method);
     println!("Request URL: {}", record.url);
-    println!("Status: {}", record.status);
-    println!("Headers:");
-    for (name, value) in &record.headers {
-        println!("  {}: {}", name, value);
+    println!("Status code: {}", record.status_code);
+    println!("Duration ms: {}", record.duration_ms);
+    println!("Timestamp: {}", record.timestamp);
+    println!("Hook log:");
+    for entry in &record.hook_log {
+        println!("  - {}", entry);
     }
     println!("\nBody:\n{}", record.body);
 }
@@ -105,15 +110,15 @@ mod tests {
         assert!(Cli::try_parse_from(["courier", "invalid"]).is_err());
     }
 
-    #[test]
-    fn run_send_returns_ok() {
+    #[tokio::test]
+    async fn run_send_returns_ok() {
         let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
-        assert!(run(cli).is_ok());
+        assert!(run(cli).await.is_ok());
     }
 
-    #[test]
-    fn run_inspect_returns_ok() {
+    #[tokio::test]
+    async fn run_inspect_returns_ok() {
         let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
-        assert!(run(cli).is_ok());
+        assert!(run(cli).await.is_ok());
     }
 }
