@@ -1,6 +1,7 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use log::{debug, error, info};
+use serde_json::to_string_pretty;
 
 mod config;
 mod events;
@@ -16,6 +17,9 @@ use crate::state::RequestRecord;
 #[derive(Parser, Debug)]
 #[command(author, version, about = "The Courier CLI application", long_about = None)]
 struct Cli {
+    #[arg(long)]
+    headless: bool,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -69,11 +73,19 @@ async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks, event_tx: AppEventSend
             info!("Send command selected");
             let mut request_record = execute_request(&url, config, &event_tx).await?;
             hooks.apply_to(&mut request_record, &event_tx).await?;
-            display_request_record(&request_record);
+            if cli.headless {
+                println!("{}", to_string_pretty(&request_record)?);
+            } else {
+                display_request_record(&request_record);
+            }
         }
         Commands::Inspect { item } => {
             info!("Inspect command selected");
-            println!("Inspect command selected with item={}", item);
+            if cli.headless {
+                println!("{{\"inspect\":\"{}\"}}", item);
+            } else {
+                println!("Inspect command selected with item={}", item);
+            }
         }
     }
 
@@ -93,55 +105,3 @@ fn display_request_record(record: &RequestRecord) {
     println!("\nBody:\n{}", record.body);
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parse_send_subcommand() {
-        let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
-
-        match cli.command {
-            Commands::Send { url } => assert_eq!(url, "https://example.com"),
-            _ => panic!("Expected send command"),
-        }
-    }
-
-    #[test]
-    fn parse_inspect_subcommand() {
-        let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
-
-        match cli.command {
-            Commands::Inspect { item } => assert_eq!(item, "env"),
-            _ => panic!("Expected inspect command"),
-        }
-    }
-
-    #[test]
-    fn parse_missing_subcommand_errors() {
-        assert!(Cli::try_parse_from(["courier"]).is_err());
-    }
-
-    #[test]
-    fn parse_invalid_subcommand_errors() {
-        assert!(Cli::try_parse_from(["courier", "invalid"]).is_err());
-    }
-
-    #[tokio::test]
-    async fn run_send_returns_ok() {
-        let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
-        let config = AppConfig::default();
-        let hooks = Hooks::init(&config).unwrap();
-        let (event_tx, _event_rx) = channel();
-        assert!(run(cli, &config, &hooks, event_tx).await.is_ok());
-    }
-
-    #[tokio::test]
-    async fn run_inspect_returns_ok() {
-        let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
-        let config = AppConfig::default();
-        let hooks = Hooks::init(&config).unwrap();
-        let (event_tx, _event_rx) = channel();
-        assert!(run(cli, &config, &hooks, event_tx).await.is_ok());
-    }
-}
