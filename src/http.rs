@@ -1,24 +1,39 @@
 use anyhow::Result;
 use chrono::Utc;
 use reqwest::Client;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
+use crate::config::AppConfig;
 use crate::state::RequestRecord;
 
-pub async fn execute_request(url: &str) -> Result<RequestRecord> {
+pub async fn execute_request(url: &str, config: &AppConfig) -> Result<RequestRecord> {
     let method = "GET".to_string();
     let start = Instant::now();
     let client = Client::new();
-    let response = client.get(url).send().await?;
-    let duration_ms = start.elapsed().as_millis();
+
+    let target_url = if url.starts_with("http://") || url.starts_with("https://") {
+        url.to_string()
+    } else if let Some(base) = &config.base_url {
+        format!("{}/{}", base.trim_end_matches('/'), url.trim_start_matches('/'))
+    } else {
+        url.to_string()
+    };
+
+    let mut request = client.get(&target_url).timeout(Duration::from_secs(config.timeout_secs));
+    for (name, value) in &config.default_headers {
+        request = request.header(name, value);
+    }
+
+    let response = request.send().await?;
     let status_code = response.status().as_u16();
     let body = response.text().await?;
+    let duration_ms = start.elapsed().as_millis();
 
-    let hook_log = vec![format!("Executed {} {}", method, url)];
+    let hook_log = vec![format!("request sent to {}", target_url)];
 
     Ok(RequestRecord {
         method,
-        url: url.to_string(),
+        url: target_url,
         status_code,
         body,
         duration_ms,

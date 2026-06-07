@@ -2,8 +2,12 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use log::{debug, error, info};
 
+mod config;
+mod hooks;
 mod http;
 mod state;
+use crate::config::AppConfig;
+use crate::hooks::Hooks;
 use crate::http::execute_request;
 use crate::state::RequestRecord;
 
@@ -33,10 +37,12 @@ enum Commands {
 #[tokio::main]
 async fn main() -> Result<()> {
     env_logger::init();
+    let config = AppConfig::load()?;
+    let hooks = Hooks::init(&config)?;
     let cli = Cli::parse();
     debug!("Parsed CLI args: {:?}", cli);
 
-    if let Err(err) = run(cli).await {
+    if let Err(err) = run(cli, &config, &hooks).await {
         error!("Application error: {}", err);
         return Err(err);
     }
@@ -44,14 +50,15 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-async fn run(cli: Cli) -> Result<()> {
+async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks) -> Result<()> {
     info!("Starting Courier CLI");
     debug!("CLI command: {:?}", cli.command);
 
     match cli.command {
         Commands::Send { url } => {
             info!("Send command selected");
-            let request_record = execute_request(&url).await?;
+            let mut request_record = execute_request(&url, config).await?;
+            hooks.apply_to(&mut request_record)?;
             display_request_record(&request_record);
         }
         Commands::Inspect { item } => {
@@ -113,12 +120,16 @@ mod tests {
     #[tokio::test]
     async fn run_send_returns_ok() {
         let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
-        assert!(run(cli).await.is_ok());
+        let config = AppConfig::default();
+        let hooks = Hooks::init(&config).unwrap();
+        assert!(run(cli, &config, &hooks).await.is_ok());
     }
 
     #[tokio::test]
     async fn run_inspect_returns_ok() {
         let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
-        assert!(run(cli).await.is_ok());
+        let config = AppConfig::default();
+        let hooks = Hooks::init(&config).unwrap();
+        assert!(run(cli, &config, &hooks).await.is_ok());
     }
 }
