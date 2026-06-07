@@ -3,10 +3,12 @@ use clap::{Parser, Subcommand};
 use log::{debug, error, info};
 
 mod config;
+mod events;
 mod hooks;
 mod http;
 mod state;
 use crate::config::AppConfig;
+use crate::events::{channel, AppEvent, AppEventSender};
 use crate::hooks::Hooks;
 use crate::http::execute_request;
 use crate::state::RequestRecord;
@@ -42,23 +44,31 @@ async fn main() -> Result<()> {
     let cli = Cli::parse();
     debug!("Parsed CLI args: {:?}", cli);
 
-    if let Err(err) = run(cli, &config, &hooks).await {
+    let (event_tx, event_rx) = channel();
+    let event_loop = tokio::spawn(events::run_event_loop(event_rx));
+
+    if let Err(err) = run(cli, &config, &hooks, event_tx.clone()).await {
         error!("Application error: {}", err);
+        let _ = event_tx.send(AppEvent::Error(err.to_string())).await;
+        let _ = event_tx.send(AppEvent::Quit).await;
         return Err(err);
     }
+
+    let _ = event_tx.send(AppEvent::Quit).await;
+    let _ = event_loop.await;
 
     Ok(())
 }
 
-async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks) -> Result<()> {
+async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks, event_tx: AppEventSender) -> Result<()> {
     info!("Starting Courier CLI");
     debug!("CLI command: {:?}", cli.command);
 
     match cli.command {
         Commands::Send { url } => {
             info!("Send command selected");
-            let mut request_record = execute_request(&url, config).await?;
-            hooks.apply_to(&mut request_record)?;
+            let mut request_record = execute_request(&url, config, &event_tx).await?;
+            hooks.apply_to(&mut request_record, &event_tx).await?;
             display_request_record(&request_record);
         }
         Commands::Inspect { item } => {
@@ -122,7 +132,8 @@ mod tests {
         let cli = Cli::try_parse_from(["courier", "send", "--url", "https://example.com"]).unwrap();
         let config = AppConfig::default();
         let hooks = Hooks::init(&config).unwrap();
-        assert!(run(cli, &config, &hooks).await.is_ok());
+        let (event_tx, _event_rx) = channel();
+        assert!(run(cli, &config, &hooks, event_tx).await.is_ok());
     }
 
     #[tokio::test]
@@ -130,6 +141,7 @@ mod tests {
         let cli = Cli::try_parse_from(["courier", "inspect", "--item", "env"]).unwrap();
         let config = AppConfig::default();
         let hooks = Hooks::init(&config).unwrap();
-        assert!(run(cli, &config, &hooks).await.is_ok());
+        let (event_tx, _event_rx) = channel();
+        assert!(run(cli, &config, &hooks, event_tx).await.is_ok());
     }
 }

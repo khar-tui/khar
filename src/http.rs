@@ -4,9 +4,10 @@ use reqwest::Client;
 use std::time::{Duration, Instant};
 
 use crate::config::AppConfig;
+use crate::events::{AppEvent, AppEventSender};
 use crate::state::RequestRecord;
 
-pub async fn execute_request(url: &str, config: &AppConfig) -> Result<RequestRecord> {
+pub async fn execute_request(url: &str, config: &AppConfig, event_tx: &AppEventSender) -> Result<RequestRecord> {
     let method = "GET".to_string();
     let start = Instant::now();
     let client = Client::new();
@@ -29,15 +30,16 @@ pub async fn execute_request(url: &str, config: &AppConfig) -> Result<RequestRec
     let body = response.text().await?;
     let duration_ms = start.elapsed().as_millis();
 
-    let hook_log = vec![format!("request sent to {}", target_url)];
-
-    Ok(RequestRecord {
+    let request_record = RequestRecord {
         method,
-        url: target_url,
+        url: target_url.clone(),
         status_code,
         body,
         duration_ms,
-        hook_log,
+        hook_log: vec![format!("request sent to {}", target_url)],
         timestamp: Utc::now(),
-    })
+    };
+
+    let _ = event_tx.send(AppEvent::RequestCompleted(request_record.clone())).await;
+    Ok(request_record)
 }

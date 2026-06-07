@@ -1,5 +1,6 @@
 use anyhow::Result;
 use crate::config::AppConfig;
+use crate::events::{AppEvent, AppEventSender};
 use crate::state::RequestRecord;
 
 pub struct Hooks {
@@ -13,12 +14,15 @@ impl Hooks {
         })
     }
 
-    pub fn apply_to(&self, record: &mut RequestRecord) -> Result<()> {
-        if let Some(script) = &self.config.hook_script {
-            record.hook_log.push(format!("hook script configured: {}", script));
+    pub async fn apply_to(&self, record: &mut RequestRecord, event_tx: &AppEventSender) -> Result<()> {
+        let hook_message = if let Some(script) = &self.config.hook_script {
+            format!("hook script configured: {}", script)
         } else {
-            record.hook_log.push("no hook configured".to_string());
-        }
+            "no hook configured".to_string()
+        };
+
+        record.hook_log.push(hook_message.clone());
+        let _ = event_tx.send(AppEvent::HookLog(hook_message)).await;
 
         Ok(())
     }
