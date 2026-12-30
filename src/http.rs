@@ -1,15 +1,20 @@
 use anyhow::Result;
 use chrono::Utc;
-use reqwest::Client;
+use reqwest::{
+    Client,
+    header::{HeaderName, HeaderValue},
+};
 use std::time::{Duration, Instant};
 
 use crate::config::AppConfig;
 use crate::events::{AppEvent, AppEventSender};
+use crate::hooks::Hooks;
 use crate::state::RequestRecord;
 
 pub async fn execute_request(
     url: &str,
     config: &AppConfig,
+    hooks: &Hooks,
     event_tx: &AppEventSender,
 ) -> Result<RequestRecord> {
     let method = "GET".to_string();
@@ -28,10 +33,16 @@ pub async fn execute_request(
         url.to_string()
     };
 
+    let mut headers = reqwest::header::HeaderMap::new();
+    for (name, value) in &config.default_headers {
+        headers.insert(name.parse::<HeaderName>()?, value.parse::<HeaderValue>()?);
+    }
+    hooks.apply_request(&target_url, &mut headers)?;
+
     let mut request = client
         .get(&target_url)
         .timeout(Duration::from_secs(config.timeout_secs));
-    for (name, value) in &config.default_headers {
+    for (name, value) in &headers {
         request = request.header(name, value);
     }
 

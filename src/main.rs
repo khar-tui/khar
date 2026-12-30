@@ -71,7 +71,7 @@ async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks, event_tx: AppEventSend
     match cli.command {
         Commands::Send { url } => {
             info!("Send command selected");
-            let mut request_record = execute_request(&url, config, &event_tx).await?;
+            let mut request_record = execute_request(&url, config, &hooks, &event_tx).await?;
             hooks.apply_to(&mut request_record, &event_tx).await?;
             if cli.headless {
                 println!("{}", to_string_pretty(&request_record)?);

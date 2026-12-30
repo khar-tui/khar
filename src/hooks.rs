@@ -1,8 +1,9 @@
 use crate::config::AppConfig;
 use crate::events::{AppEvent, AppEventSender};
 use crate::state::RequestRecord;
-use anyhow::{Context, Result, anyhow};
-use mlua::Lua;
+use anyhow::{Context, Result, anyhow, bail};
+use mlua::{Lua, Value};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -41,13 +42,70 @@ impl HookRunner {
 
 pub struct Hooks {
     config: AppConfig,
+    runner: Option<HookRunner>,
 }
 
 impl Hooks {
     pub fn init(config: &AppConfig) -> Result<Self> {
+        let runner = config
+            .hook_script
+            .as_ref()
+            .map(|script| HookRunner::new(script))
+            .transpose()?;
         Ok(Self {
             config: config.clone(),
+            runner,
         })
+    }
+
+    pub fn apply_request(&self, url: &str, headers: &mut HeaderMap) -> Result<()> {
+        let Some(runner) = &self.runner else {
+            return Ok(());
+        };
+        let lua = runner.lua();
+        let on_request = lua
+            .globals()
+            .get::<Value>("on_request")
+            .map_err(|err| anyhow!("{err}"))?;
+        if matches!(on_request, Value::Nil) {
+            return Ok(());
+        }
+
+        let table = lua.create_table().map_err(|err| anyhow!("{err}"))?;
+        for (name, value) in headers.iter() {
+            let value = lua
+                .create_string(&value.as_bytes())
+                .map_err(|err| anyhow!("{err}"))?;
+            table
+                .set(name.as_str(), value)
+                .map_err(|err| anyhow!("{err}"))?;
+        }
+
+        let result = lua
+            .globals()
+            .get::<mlua::Function>("on_request")
+            .map_err(|err| anyhow!("{err}"))?
+            .call::<Value>((url, table.clone()))
+            .map_err(|err| anyhow!("{err}"))?;
+        if let Value::String(error) = result {
+            bail!("{}", error.to_string_lossy());
+        }
+
+        let mut updated = HeaderMap::new();
+        for pair in table.pairs::<Value, Value>() {
+            let (name, value) = pair.map_err(|err| anyhow!("{err}"))?;
+            let Value::String(name) = name else {
+                bail!("on_request header names must be strings");
+            };
+            let Value::String(value) = value else {
+                bail!("on_request header values must be strings");
+            };
+            let name = HeaderName::from_bytes(&name.as_bytes())?;
+            let value = HeaderValue::from_bytes(&value.as_bytes())?;
+            updated.insert(name, value);
+        }
+        *headers = updated;
+        Ok(())
     }
 
     pub async fn apply_to(
