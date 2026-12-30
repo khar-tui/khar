@@ -1,50 +1,22 @@
 use anyhow::Result;
-use clap::{Parser, Subcommand};
+use clap::Parser;
 use log::{debug, error, info};
 use serde_json::to_string_pretty;
 use std::sync::{Arc, Mutex};
 
+mod cli;
 mod config;
 mod events;
 mod hooks;
 mod http;
 mod state;
 mod tui;
+use crate::cli::{Cli, Commands};
 use crate::config::AppConfig;
 use crate::events::{AppEvent, AppEventSender, channel};
 use crate::hooks::Hooks;
 use crate::http::execute_request;
 use crate::state::RequestRecord;
-
-#[derive(Parser, Debug)]
-#[command(author, version, about = "xar CLI application", long_about = None)]
-struct Cli {
-    #[arg(long)]
-    headless: bool,
-
-    /// Lua hook script to load for this invocation
-    #[arg(long, global = true, value_name = "SCRIPT")]
-    hook: Option<String>,
-
-    #[command(subcommand)]
-    command: Commands,
-}
-
-#[derive(Subcommand, Debug)]
-enum Commands {
-    /// Send an HTTP request or delivery action
-    Send {
-        /// Target URL for the send command
-        #[arg(short, long)]
-        url: String,
-    },
-    /// Inspect a resource or environment value
-    Inspect {
-        /// Name of the item to inspect
-        #[arg(short, long)]
-        item: String,
-    },
-}
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -53,7 +25,7 @@ async fn main() -> Result<()> {
         return tui::run().await;
     }
     let cli = Cli::parse();
-    let mut config = AppConfig::load()?;
+    let mut config = AppConfig::load(cli.config.as_deref())?;
     if let Some(hook_script) = &cli.hook {
         config.hook_script = Some(hook_script.clone());
     }

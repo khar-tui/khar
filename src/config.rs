@@ -25,12 +25,18 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    pub fn load() -> Result<Self> {
+    pub fn load(config_path: Option<&Path>) -> Result<Self> {
         dotenvy::dotenv().ok();
 
-        let mut config = if Path::new("config.toml").exists() {
-            let raw = fs::read_to_string("config.toml")?;
+        let path = config_path.unwrap_or_else(|| Path::new("config.toml"));
+        let mut config = if path.exists() {
+            let raw = fs::read_to_string(path)?;
             toml::from_str(&raw)?
+        } else if config_path.is_some() {
+            return Err(anyhow::anyhow!(
+                "configuration file does not exist: {}",
+                path.display()
+            ));
         } else {
             AppConfig::default()
         };

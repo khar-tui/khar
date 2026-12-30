@@ -62,6 +62,29 @@ cargo run -- --hook hooks/auth_header.lua send --url https://example.com
 `.env` for that invocation. Example scripts are available in the
 [`hooks/`](hooks/) folder.
 
+Use `--config` to load a configuration file other than `config.toml`:
+
+```bash
+cargo run -- --config /path/to/xar.toml send --url https://example.com
+```
+
+## Shell completions
+
+`cargo build` generates Bash, Zsh, and Fish completions at build time. Generated
+files are written under:
+
+```text
+target/debug/build/xar-*/out/completions/
+```
+
+For Bash, copy `xar.bash` to a completion directory such as
+`~/.local/share/bash-completion/completions/xar`, then start a new shell.
+
+For Zsh, copy `_xar` to a directory in `$fpath`, such as
+`~/.zfunc/_xar`, and add `fpath=(~/.zfunc $fpath)` to `~/.zshrc`.
+
+For Fish, copy `xar.fish` to `~/.config/fish/completions/xar.fish`.
+
 ## Configuration
 
 `xar` loads config from `config.toml` and overlays values from `.env`.

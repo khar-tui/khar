@@ -19,6 +19,10 @@ mlua = { version = "0.12.3", features = ["lua54", "vendored", "send"] }
 ratatui = "0.30.2"
 crossterm = "0.29.0"
 
+[build-dependencies]
+clap = { version = "4.4", features = ["derive"] }
+clap_complete = "4.5"
+
 [dev-dependencies]
 assert_cmd = "2"
 predicates = "2"

@@ -35,7 +35,7 @@ pub async fn run() -> Result<()> {
     let state = Arc::new(Mutex::new(AppState::default()));
     let (event_tx, event_rx) = channel();
     let event_loop = tokio::spawn(crate::events::run_event_loop(event_rx, state.clone()));
-    let config = AppConfig::load()?;
+    let config = AppConfig::load(None)?;
     let mut hooks = Hooks::init(&config)?;
     let mut selected = 0usize;
     let mut detail_offset = 0u16;
