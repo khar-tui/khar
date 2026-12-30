@@ -1,7 +1,16 @@
 [package]
-name = "xar"
-version = "0.1.0"
+name = "xar-tui"
+version = "0.1.1"
 edition = "2024"
+description = "HTTP delivery CLI with environment management and interactive terminal workflows"
+license = "MIT"
+repository = "https://github.com/xar-tui/xar"
+keywords = ["http", "cli", "tui", "terminal", "lua"]
+categories = ["command-line-utilities", "web-programming::http-client", "development-tools"]
+
+[[bin]]
+name = "xar"
+path = "src/main.rs"
 
 [dependencies]
 clap = { version = "4.4", features = ["derive"] }
