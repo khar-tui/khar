@@ -16,6 +16,8 @@ chrono = { version = "0.4", features = ["serde"] }
 toml = "0.7"
 dotenvy = "0.15"
 mlua = { version = "0.12.3", features = ["lua54", "vendored"] }
+ratatui = "0.30.2"
+crossterm = "0.29.0"
 
 [dev-dependencies]
 assert_cmd = "2"

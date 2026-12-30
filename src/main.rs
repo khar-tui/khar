@@ -8,6 +8,7 @@ mod events;
 mod hooks;
 mod http;
 mod state;
+mod tui;
 use crate::config::AppConfig;
 use crate::events::{AppEvent, AppEventSender, channel};
 use crate::hooks::Hooks;
@@ -47,6 +48,9 @@ enum Commands {
 #[tokio::main]
 async fn main() -> Result<()> {
     env_logger::init();
+    if std::env::args_os().nth(1).is_none() {
+        return tui::run();
+    }
     let cli = Cli::parse();
     let mut config = AppConfig::load()?;
     if let Some(hook_script) = &cli.hook {

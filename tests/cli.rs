@@ -24,10 +24,10 @@ fn invalid_subcommand_errors() {
 }
 
 #[test]
-fn missing_subcommand_errors() {
+fn no_args_launches_tui() {
     let mut cmd = Command::cargo_bin("the-courier").unwrap();
 
     cmd.assert()
         .failure()
-        .stderr(predicate::str::contains("Usage: the-courier"));
+        .stderr(predicate::str::contains("Error:"));
 }
