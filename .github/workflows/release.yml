@@ -20,16 +20,6 @@ jobs:
             os: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             asset: xar-linux-x86_64
-          - name: macOS x64
-            os: ubuntu-24.04
-            target: x86_64-apple-darwin
-            asset: xar-macos-x86_64
-            zigbuild: true
-          - name: macOS arm64
-            os: ubuntu-24.04
-            target: aarch64-apple-darwin
-            asset: xar-macos-aarch64
-            zigbuild: true
           - name: Windows x64
             os: windows-2022
             target: x86_64-pc-windows-msvc
@@ -40,21 +30,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - uses: mlugg/setup-zig@v2
-        if: matrix.zigbuild
-        with:
-          version: 0.13.0
-      - name: Install cargo-zigbuild
-        if: matrix.zigbuild
-        run: python3 -m pip install cargo-zigbuild
       - name: Build release binary
         shell: bash
-        run: |
-          if [[ "${{ matrix.zigbuild }}" == "true" ]]; then
-            cargo zigbuild --release --target "${{ matrix.target }}" --bin xar
-          else
-            cargo build --release --target "${{ matrix.target }}" --bin xar
-          fi
+        run: cargo build --release --target "${{ matrix.target }}" --bin xar
       - name: Stage release binary
         shell: bash
         run: |
