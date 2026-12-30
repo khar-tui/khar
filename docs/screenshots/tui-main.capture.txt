@@ -1,0 +1,24 @@
+#    Method URL        Status   Time (msStatus: 200
+1    GET    http://127 200      28      server: SimpleHTTP/0.6 Python/3.12.3
+                                        date: Wed, 30 Dec 2026 22:51:22 GMT
+                                        content-type: text/html; charset=utf-8
+                                        content-length: 974
+
+                                        Body:
+                                        <!DOCTYPE HTML>
+                                        <html lang="en">
+                                        <head>
+                                        <meta charset="utf-8">
+                                        <title>Directory listing for /</title>
+                                        </head>
+                                        <body>
+                                        <h1>Directory listing for /</h1>
+                                        <hr>
+                                        <ul>
+                                        <li><a href=".clinerules/">.clinerules/<
+                                        <li><a href=".cursor/">.cursor/</a></li>
+                                        <li><a href=".git/">.git/</a></li>
+                                        <li><a href=".github/">.github/</a></li>
+: command
+
+Request completed: http://127.0.0.1:8765/

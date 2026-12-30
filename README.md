@@ -1,95 +1,138 @@
 # xar
 
-`xar` is a small Rust CLI application for HTTP delivery, environment management, and interactive terminal workflows.
+`xar` is a Rust HTTP delivery CLI with environment management, Lua hooks,
+headless automation, and an interactive terminal UI.
+
+The crates.io package is `xar-tui`; the installed binary remains `xar`.
+
+## Features
+
+- Default ratatui terminal UI when no arguments are supplied.
+- Three-pane TUI with request history, response detail, command, and status.
+- URL request submission from command mode.
+- History navigation, pane focus, detail scrolling, help overlay, and quit keys.
+- Live Lua hook reload from disk.
+- Request history with status colors and selected-row highlighting.
+- Response detail with status, headers, body, timestamp, duration, and hook log.
+- `send --url <URL>` HTTP delivery.
+- `inspect --item <ITEM>` environment inspection.
+- `--headless` pretty JSON output for automation and CI.
+- `--hook <PATH>` per-invocation Lua hook override.
+- `--config <PATH>` per-invocation configuration-file override.
+- `config.toml` and `.env` configuration overlays.
+- Base URL, timeout, default headers, and hook script configuration.
+- Lua 5.4 request and response hooks.
+- Request hooks can mutate headers or abort requests.
+- Response hooks can inspect status and complete response body.
+- Vendored Lua runtime; no system Lua installation required.
+- Bash, Zsh, and Fish completions generated at build time.
+- Async event loop and Tokio HTTP delivery.
+- Structured application errors and logging.
+- Panic-safe terminal restoration.
+- MIT licensed.
+
+## Screenshots
+
+### Main TUI
+
+![xar main terminal UI](docs/screenshots/tui-main.png)
+
+This PNG renders real 80×24 terminal capture content from `xar`. It shows
+request history, response detail, command input, and status.
+
+[Raw terminal capture](docs/screenshots/tui-main.capture.txt)
+
+### Command mode
+
+![xar command mode](docs/screenshots/tui-command.png)
+
+This PNG renders real 80×24 terminal capture content from `xar`. Command mode
+accepts a URL and submits it with Enter.
+
+[Raw terminal capture](docs/screenshots/tui-command.capture.txt)
 
 ## Prerequisites
 
 - `rustup`
-- Rust stable toolchain installed
-
-## Setup
-
-```bash
-cd xar
-cargo build
-```
+- Rust stable toolchain
+- A terminal with ANSI color and alternate-screen support
 
 ## Install
 
-```bash
-cargo install --path .
-```
-
-## Usage
-
-The TUI is the default interface. Run `xar` with no arguments to start it:
+Install from crates.io:
 
 ```bash
-cargo run
+cargo install xar-tui --locked
 ```
 
-The TUI opens with request history on the left, response detail on the right,
-and command/status bars at the bottom.
+The installed executable is named `xar`.
 
-- `:` enters command mode. Type a URL and press Enter to fire a request.
-- `j` / `k` navigate history rows.
-- `Tab` cycles focus between history, detail, and input panes.
-- `Up` / `Down` scroll the detail pane when detail has focus.
-- `r` reloads the configured Lua hook script from disk.
-- `?` toggles the keybinding help overlay.
+Or build from this repository:
+
+```bash
+git clone https://github.com/xar-tui/xar.git
+cd xar
+cargo build --release
+```
+
+The release binary is at `target/release/xar`.
+
+## Quick start
+
+Run without arguments to open the TUI:
+
+```bash
+xar
+```
+
+In the TUI:
+
+- `:` enters command mode.
+- Type a URL and press Enter to submit.
+- `j` / `k` navigate history.
+- `Tab` cycles history, detail, and input focus.
+- `Up` / `Down` scroll detail when detail has focus.
+- `r` reloads the configured Lua hook.
+- `?` toggles keybinding help.
 - `q` quits and restores the terminal.
 
-CLI subcommands remain available when arguments are supplied:
+Run CLI subcommands for scripts:
 
 ```bash
-cargo run -- send --url https://example.com
-cargo run -- inspect --item env
+xar send --url https://example.com
+xar inspect --item env
 ```
 
-Use `--headless` for non-interactive or CI-friendly output:
+Use headless JSON:
 
 ```bash
-cargo run -- --headless send --url https://example.com
+xar --headless send --url https://example.com
 ```
 
-Load a Lua hook for one invocation with `--hook`:
+Pipe JSON to a formatter:
 
 ```bash
-cargo run -- --hook hooks/auth_header.lua send --url https://example.com
+xar --headless send --url https://example.com | jq
 ```
 
-`--hook` overrides `hook_script` from `config.toml` and `HOOK_SCRIPT` from
-`.env` for that invocation. Example scripts are available in the
-[`hooks/`](hooks/) folder.
-
-Use `--config` to load a configuration file other than `config.toml`:
+Load one hook for one invocation:
 
 ```bash
-cargo run -- --config /path/to/xar.toml send --url https://example.com
+xar --hook hooks/auth_header.lua send --url https://example.com
 ```
 
-## Shell completions
+Load a different configuration file:
 
-`cargo build` generates Bash, Zsh, and Fish completions at build time. Generated
-files are written under:
-
-```text
-target/debug/build/xar-*/out/completions/
+```bash
+xar --config /path/to/xar.toml send --url https://example.com
 ```
-
-For Bash, copy `xar.bash` to a completion directory such as
-`~/.local/share/bash-completion/completions/xar`, then start a new shell.
-
-For Zsh, copy `_xar` to a directory in `$fpath`, such as
-`~/.zfunc/_xar`, and add `fpath=(~/.zfunc $fpath)` to `~/.zshrc`.
-
-For Fish, copy `xar.fish` to `~/.config/fish/completions/xar.fish`.
 
 ## Configuration
 
-`xar` loads config from `config.toml` and overlays values from `.env`.
+`xar` loads `config.toml` from the current directory, then overlays `.env`
+values. `--config <PATH>` replaces the default `config.toml` path.
 
-### `config.toml` schema
+### `config.toml`
 
 ```toml
 base_url = "https://api.example.com"
@@ -99,84 +142,186 @@ hook_script = "hooks/auth_header.lua"
 default_headers = { Authorization = "Bearer TOKEN", "X-Env" = "prod" }
 ```
 
-### `AppConfig` fields
+### Fields
 
-- `base_url: Option<String>`
-  - Optional base URL for relative request targets.
-- `timeout_secs: u64`
-  - Request timeout in seconds.
-- `default_headers: HashMap<String, String>`
-  - Headers added to every outgoing request.
-- `hook_script: Option<String>`
-  - Optional path to a Lua hook script.
+- `base_url: Option<String>`: optional base URL for relative targets.
+- `timeout_secs: u64`: request timeout in seconds.
+- `default_headers: HashMap<String, String>`: headers added to every request.
+- `hook_script: Option<String>`: optional Lua hook path.
 
 ### `.env` overrides
 
 - `BASE_URL`
 - `TIMEOUT_SECS`
-- `DEFAULT_HEADERS` (semicolon-separated `Key=Value;Key=Value` string)
+- `DEFAULT_HEADERS` as `Key=Value;Key=Value`
 - `HOOK_SCRIPT`
+
+CLI precedence:
+
+1. `--config <PATH>` selects the configuration file.
+2. `--hook <PATH>` overrides configured or environment hook path.
+3. `.env` overrides `config.toml`.
 
 ## Lua hooks
 
-Set `hook_script` in `config.toml`, `HOOK_SCRIPT` in `.env`, or pass `--hook`
-with the script path. `--hook` overrides the other two settings for that
-invocation. The script loads when the application starts. In the TUI, press `r` to reload
-the script from disk without restarting. The Lua runtime is Lua 5.4.
-
-The script can define either or both of these global functions:
+The vendored Lua runtime is Lua 5.4.
 
 ```lua
 function on_request(url, headers)
-    -- Modify headers or return a string to abort the request.
+    -- Modify headers or return a string to abort.
 end
 
 function on_response(status, body)
-    -- Inspect the response.
+    -- Inspect status and complete response body.
 end
 ```
 
 ### `on_request(url, headers)`
 
-- `url` is the final request URL as a Lua string.
-- `headers` is a mutable Lua table containing the outgoing request headers.
-- Header names are strings and are normalized to lowercase by the HTTP layer.
-- Header values are strings.
-- Assigning a header value adds or replaces it:
+- `url` is the final request URL.
+- `headers` is a mutable Lua table.
+- Header names and values must be strings.
+- Assign a value to add or replace a header.
+- Assign `nil` to remove a header.
+- Return a string to abort the request.
+- Return `nil`, no value, or another type to continue.
+- Request-hook errors abort the request.
 
 ```lua
 headers["authorization"] = "Bearer TOKEN"
-```
-
-- To remove a header, assign `nil`:
-
-```lua
 headers["x-header-to-remove"] = nil
 ```
-- A string return value aborts the request and is shown as the application error.
-  Returning `nil` or no value allows the request to continue.
-- Any other return type is ignored.
-- Request-hook errors abort the request.
-- Every header name and value must be a string. Invalid header values cause the
-  request to fail.
 
 ### `on_response(status, body)`
 
-- `status` is the HTTP status code as a Lua number.
-- `body` is the response body as a Lua string.
-- `#body` returns the body length in bytes.
-- The callback's return value is ignored.
-- Response-hook errors are logged and do not fail the HTTP request.
+- `status` is the HTTP status code.
+- `body` is the complete response body.
+- `#body` returns body length in bytes.
+- Return values are ignored.
+- Response-hook errors are logged and do not fail HTTP delivery.
 
-Lua's standard `print()` function writes to standard output. Example scripts are
-provided in [`hooks/`](hooks/):
+Example scripts:
 
-- [`auth_header.lua`](hooks/auth_header.lua) injects a bearer Authorization header.
-- [`log_response.lua`](hooks/log_response.lua) prints the status and body length.
+- [`auth_header.lua`](hooks/auth_header.lua): injects bearer authorization.
+- [`log_response.lua`](hooks/log_response.lua): prints status and body length.
 
-## Notes
+## Shell completions
 
-- The repository uses `clap` for CLI parsing.
-- Logging is enabled via `env_logger` and `log`.
-- Error handling uses `anyhow`.
-- The app is built around an async event bridge between HTTP and TUI layers.
+`cargo build` generates Bash, Zsh, and Fish completions at build time.
+
+Generated files:
+
+```text
+target/debug/build/xar-*/out/completions/
+```
+
+### Bash
+
+Copy `xar.bash` to:
+
+```text
+~/.local/share/bash-completion/completions/xar
+```
+
+Start a new shell.
+
+### Zsh
+
+Copy `_xar` to a directory in `$fpath`, for example:
+
+```text
+~/.zfunc/_xar
+```
+
+Add:
+
+```zsh
+fpath=(~/.zfunc $fpath)
+```
+
+to `~/.zshrc`, then start a new shell.
+
+### Fish
+
+Copy `xar.fish` to:
+
+```text
+~/.config/fish/completions/xar.fish
+```
+
+Start a new shell.
+
+## Development
+
+### Setup
+
+```bash
+git clone https://github.com/xar-tui/xar.git
+cd xar
+cargo build
+```
+
+### Validation
+
+Run all checks before submitting a change:
+
+```bash
+cargo test --all-targets
+cargo clippy --all-targets -- -D warnings
+cargo fmt --all -- --check
+```
+
+Run the exact 80×24 TUI layout test:
+
+```bash
+cargo test tui::layout::tests::layouts_80_by_24_without_overflow_or_overlap -- --exact
+```
+
+Run headless JSON through a non-TTY pipe:
+
+```bash
+xar --headless send --url https://example.com | jq
+```
+
+### Project structure
+
+- `src/main.rs`: application entry point and command execution.
+- `src/cli.rs`: shared Clap CLI definition.
+- `src/config.rs`: configuration loading and overlays.
+- `src/http.rs`: HTTP delivery.
+- `src/hooks.rs`: Lua hook runner and hook application.
+- `src/events.rs`: event loop and shared application state.
+- `src/tui/`: terminal UI layout, history, detail, and input.
+- `src/lib.rs`: library target for docs.rs.
+- `build.rs`: build-time shell completion generation.
+- `tests/`: CLI and headless integration tests.
+- `src/snapshots/`: insta hook snapshots.
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repository and create a focused branch.
+2. Keep changes small and related to one behavior.
+3. Add or update tests for behavior changes.
+4. Update README and CHANGELOG for user-visible changes.
+5. Run `cargo test --all-targets`.
+6. Run `cargo clippy --all-targets -- -D warnings`.
+7. Run `cargo fmt --all -- --check`.
+8. Open a pull request with behavior, rationale, and validation.
+
+Use Rust stable. Preserve existing behavior and terminal UX.
+Do not add unrelated crates or workspace complexity.
+Keep `main.rs` minimal; place new modules under `src/`.
+
+Report bugs with:
+
+- Operating system and Rust version.
+- `xar --version` output.
+- Exact command or TUI key sequence.
+- Expected and actual behavior.
+- Relevant error output.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
