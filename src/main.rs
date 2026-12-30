@@ -50,7 +50,7 @@ enum Commands {
 async fn main() -> Result<()> {
     env_logger::init();
     if std::env::args_os().nth(1).is_none() {
-        return tui::run();
+        return tui::run().await;
     }
     let cli = Cli::parse();
     let mut config = AppConfig::load()?;

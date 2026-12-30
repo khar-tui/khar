@@ -1,3 +1,9 @@
+use crate::{
+    config::AppConfig,
+    events::{AppEvent, channel},
+    hooks::Hooks,
+    http::execute_request,
+};
 use anyhow::Result;
 use crossterm::{
     execute,
@@ -12,11 +18,12 @@ use std::{
 
 pub mod detail;
 pub mod history;
+pub mod input;
 pub mod layout;
 use crate::events::AppState;
-use crossterm::event::{KeyCode, KeyEventKind, poll, read};
+use crossterm::event::{KeyEventKind, poll, read};
 
-pub fn run() -> Result<()> {
+pub async fn run() -> Result<()> {
     install_panic_hook();
     let _guard = TerminalGuard;
 
@@ -26,9 +33,14 @@ pub fn run() -> Result<()> {
     let backend = CrosstermBackend::new(io::stdout());
     let mut terminal = Terminal::new(backend)?;
     let state = Arc::new(Mutex::new(AppState::default()));
+    let (event_tx, event_rx) = channel();
+    let event_loop = tokio::spawn(crate::events::run_event_loop(event_rx, state.clone()));
+    let config = AppConfig::load()?;
+    let mut hooks = Hooks::init(&config)?;
     let mut selected = 0usize;
     let mut detail_offset = 0u16;
     let mut focus = Focus::History;
+    let mut input = input::InputState::default();
 
     loop {
         terminal.draw(|frame| {
@@ -36,6 +48,11 @@ pub fn run() -> Result<()> {
             history::render_history(frame, areas.history, state.clone(), Some(selected));
             let record = state.lock().unwrap().records.get(selected).cloned();
             detail::render_detail(frame, areas.response, record.as_ref(), detail_offset);
+            input::render_input(frame, areas.command, &input);
+            input::render_status(frame, areas.status, &input);
+            if input.help_visible {
+                input::render_help(frame);
+            }
         })?;
 
         if poll(Duration::from_millis(100))? {
@@ -43,35 +60,57 @@ pub fn run() -> Result<()> {
                 if key.kind != KeyEventKind::Press {
                     continue;
                 }
-                match key.code {
-                    KeyCode::Char('q') => break,
-                    KeyCode::Tab => {
+                match input.handle_key(key) {
+                    input::Action::Quit => break,
+                    input::Action::ToggleFocus => {
                         focus = match focus {
                             Focus::History => Focus::Detail,
-                            Focus::Detail => Focus::History,
+                            Focus::Detail => Focus::Input,
+                            Focus::Input => Focus::History,
                         };
                     }
-                    KeyCode::Up => match focus {
-                        Focus::History => {
-                            selected = selected.saturating_sub(1);
-                            detail_offset = 0;
-                        }
-                        Focus::Detail => detail_offset = detail_offset.saturating_sub(1),
+                    input::Action::HistoryUp => {
+                        selected = selected.saturating_sub(1);
+                        detail_offset = 0;
+                    }
+                    input::Action::HistoryDown => {
+                        let count = state.lock().unwrap().records.len();
+                        selected = selected.saturating_add(1).min(count.saturating_sub(1));
+                        detail_offset = 0;
+                    }
+                    input::Action::DetailUp if matches!(focus, Focus::Detail) => {
+                        detail_offset = detail_offset.saturating_sub(1);
+                    }
+                    input::Action::DetailDown if matches!(focus, Focus::Detail) => {
+                        detail_offset = detail_offset.saturating_add(1);
+                    }
+                    input::Action::ReloadHooks => match hooks.reload() {
+                        Ok(()) => input.set_status("Lua hook script reloaded"),
+                        Err(err) => input.set_status(format!("Hook reload failed: {err}")),
                     },
-                    KeyCode::Down => match focus {
-                        Focus::History => {
-                            let count = state.lock().unwrap().records.len();
-                            selected = selected.saturating_add(1).min(count.saturating_sub(1));
-                            detail_offset = 0;
+                    input::Action::Submit(url) => {
+                        match execute_request(&url, &config, &hooks, &event_tx).await {
+                            Ok(mut record) => {
+                                if let Err(err) = hooks.apply_to(&mut record, &event_tx).await {
+                                    input.set_status(format!("Hook apply failed: {err}"));
+                                } else {
+                                    input.set_status(format!("Request completed: {}", record.url));
+                                }
+                            }
+                            Err(err) => {
+                                let _ = event_tx.send(AppEvent::Error(err.to_string())).await;
+                                input.set_status(format!("Request failed: {err}"));
+                            }
                         }
-                        Focus::Detail => detail_offset = detail_offset.saturating_add(1),
-                    },
-                    _ => {}
+                    }
+                    input::Action::None | input::Action::DetailUp | input::Action::DetailDown => {}
                 }
             }
         }
     }
 
+    let _ = event_tx.send(AppEvent::Quit).await;
+    let _ = event_loop.await;
     Ok(())
 }
 
@@ -79,6 +118,7 @@ pub fn run() -> Result<()> {
 enum Focus {
     History,
     Detail,
+    Input,
 }
 
 fn install_panic_hook() {

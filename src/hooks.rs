@@ -59,6 +59,16 @@ impl Hooks {
         })
     }
 
+    pub fn reload(&mut self) -> Result<()> {
+        self.runner = self
+            .config
+            .hook_script
+            .as_ref()
+            .map(|script| HookRunner::new(script))
+            .transpose()?;
+        Ok(())
+    }
+
     pub fn apply_request(&self, url: &str, headers: &mut HeaderMap) -> Result<()> {
         let Some(runner) = &self.runner else {
             return Ok(());
