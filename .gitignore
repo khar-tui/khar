@@ -32,3 +32,8 @@ Thumbs.db
 # is tracked in the repo.
 Cargo.lock
 /target
+.cursor/
+.gitignore
+.clinerules/
+.opencode/
+.windsurf/
