@@ -50,7 +50,7 @@ async fn main() -> Result<()> {
 }
 
 async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks, event_tx: AppEventSender) -> Result<()> {
-    info!("Starting xar CLI");
+    info!("Starting khar CLI");
     debug!("CLI command: {:?}", cli.command);
 
     match cli.command {

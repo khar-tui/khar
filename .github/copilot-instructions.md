@@ -1,6 +1,6 @@
 # Copilot Instructions
 
-This repository is a small Rust CLI application named `xar`.
+This repository is a small Rust CLI application named `khar`.
 
 ## Key facts
 

@@ -12,9 +12,9 @@ fn main() {
     let completion_dir = out_dir.join("completions");
     fs::create_dir_all(&completion_dir).expect("create completion output directory");
 
-    let mut command = cli::Cli::command().name("xar");
+    let mut command = cli::Cli::command().name("khar");
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish] {
-        generate_to(shell, &mut command, "xar", &completion_dir)
+        generate_to(shell, &mut command, "khar", &completion_dir)
             .expect("generate shell completion");
     }
 }

@@ -16,7 +16,7 @@ fn headless_send_outputs_json() {
             .body(r#"{"message":"ok"}"#);
     });
 
-    let mut cmd = Command::cargo_bin("xar").unwrap();
+    let mut cmd = Command::cargo_bin("khar").unwrap();
     cmd.arg("--headless")
         .arg("send")
         .arg("--url")
@@ -43,7 +43,7 @@ fn request_hook_mutates_headers() {
         end"#,
     );
 
-    let mut cmd = Command::cargo_bin("xar").unwrap();
+    let mut cmd = Command::cargo_bin("khar").unwrap();
     cmd.env("HOOK_SCRIPT", &script)
         .arg("--headless")
         .arg("send")
@@ -68,7 +68,7 @@ fn hook_flag_overrides_hook_script_environment() {
         end"#,
     );
 
-    let mut cmd = Command::cargo_bin("xar").unwrap();
+    let mut cmd = Command::cargo_bin("khar").unwrap();
     cmd.env("HOOK_SCRIPT", "/definitely/missing/hook.lua")
         .arg("--hook")
         .arg(&script)
@@ -91,7 +91,7 @@ fn request_hook_can_abort_request() {
         end"#,
     );
 
-    let mut cmd = Command::cargo_bin("xar").unwrap();
+    let mut cmd = Command::cargo_bin("khar").unwrap();
     cmd.env("HOOK_SCRIPT", &script)
         .arg("--headless")
         .arg("send")
@@ -117,7 +117,7 @@ fn response_hook_receives_status_and_body_and_errors_do_not_fail_request() {
         end"#,
     );
 
-    let mut cmd = Command::cargo_bin("xar").unwrap();
+    let mut cmd = Command::cargo_bin("khar").unwrap();
     cmd.env("HOOK_SCRIPT", &script)
         .env("RUST_LOG", "error")
         .arg("--headless")
@@ -138,7 +138,7 @@ fn temp_hook_script(source: &str) -> std::path::PathBuf {
         .duration_since(UNIX_EPOCH)
         .unwrap()
         .as_nanos();
-    let path = std::env::temp_dir().join(format!("xar-hook-{nonce}.lua"));
+    let path = std::env::temp_dir().join(format!("khar-hook-{nonce}.lua"));
     fs::write(&path, source).unwrap();
     path
 }

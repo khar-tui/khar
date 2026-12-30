@@ -18,8 +18,8 @@ This project uses semantic versioning.
 - Added crates.io package metadata for description, license, repository,
   keywords, and categories.
 - Added a library target for docs.rs rustdoc output while keeping the
-  `xar` binary target.
-- Added package name `xar-tui` with binary name `xar`.
+  `khar` binary target.
+- Added package name `khar` with binary name `khar`.
 
 ### Changed
 
@@ -28,7 +28,7 @@ This project uses semantic versioning.
 - Changed missing explicit configuration files to return a clear error.
 - Changed hook and config values to use `<PATH>` in CLI help and completions.
 - Changed build output to write generated completions under
-  `target/*/build/xar-*/out/completions/`.
+  `target/*/build/khar-*/out/completions/`.
 - Updated README shell-completion installation instructions.
 
 ### Fixed
@@ -177,11 +177,11 @@ This project uses semantic versioning.
 - Changed CLI errors to return `anyhow::Result`.
 - Changed command execution to log selected commands and application errors.
 
-[Unreleased]: https://github.com/xar-tui/xar/compare/v0.8.1...HEAD
-[0.8.1]: https://github.com/xar-tui/xar/releases/tag/v0.8.1
-[0.8.0]: https://github.com/xar-tui/xar/releases/tag/v0.8.0
-[0.5.1]: https://github.com/xar-tui/xar/releases/tag/v0.5.1
-[0.5.0]: https://github.com/xar-tui/xar/releases/tag/v0.5.0
-[0.3.1]: https://github.com/xar-tui/xar/releases/tag/v0.3.1
-[0.3.0]: https://github.com/xar-tui/xar/releases/tag/v0.3.0
-[0.1.0]: https://github.com/xar-tui/xar/releases/tag/v0.1.0
+[Unreleased]: https://github.com/khar-tui/khar/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/khar-tui/khar/releases/tag/v0.8.1
+[0.8.0]: https://github.com/khar-tui/khar/releases/tag/v0.8.0
+[0.5.1]: https://github.com/khar-tui/khar/releases/tag/v0.5.1
+[0.5.0]: https://github.com/khar-tui/khar/releases/tag/v0.5.0
+[0.3.1]: https://github.com/khar-tui/khar/releases/tag/v0.3.1
+[0.3.0]: https://github.com/khar-tui/khar/releases/tag/v0.3.0
+[0.1.0]: https://github.com/khar-tui/khar/releases/tag/v0.1.0

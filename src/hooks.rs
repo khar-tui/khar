@@ -280,7 +280,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let path = std::env::temp_dir().join(format!("xar-hook-snapshot-{nonce}.lua"));
+        let path = std::env::temp_dir().join(format!("khar-hook-snapshot-{nonce}.lua"));
         fs::write(&path, HOOK_SCRIPT).unwrap();
         path
     }

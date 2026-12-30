@@ -1,15 +1,15 @@
 [package]
-name = "xar-tui"
+name = "khar"
 version = "1.0.0"
 edition = "2024"
-description = "HTTP delivery CLI with environment management and interactive terminal workflows"
+description = "Open-source terminal HTTP client and API testing tool built with Ratatui"
 license = "MIT"
-repository = "https://github.com/xar-tui/xar"
+repository = "https://github.com/khar-tui/khar"
 keywords = ["http", "cli", "tui", "terminal", "lua"]
 categories = ["command-line-utilities", "web-programming::http-client", "development-tools"]
 
 [[bin]]
-name = "xar"
+name = "khar"
 path = "src/main.rs"
 
 [dependencies]

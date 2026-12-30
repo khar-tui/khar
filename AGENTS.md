@@ -2,11 +2,11 @@
 
 ## Project overview
 
-- Repository: `xar`
+- Repository: `khar`
 - Language: Rust
 - Package type: single binary crate
 - Entrypoint: `src/main.rs`
-- Purpose: command-line tool for HTTP delivery, environment management, and interactive TUI workflows
+- Purpose: terminal HTTP client and API testing tool with keyboard-driven TUI workflows
 
 ## Build and run
 

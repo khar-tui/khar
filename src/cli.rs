@@ -2,7 +2,7 @@ use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
-#[command(author, version, about = "xar CLI application", long_about = None)]
+#[command(author, version, about = "khar CLI application", long_about = None)]
 pub struct Cli {
     #[arg(long)]
     pub headless: bool,

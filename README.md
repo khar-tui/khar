@@ -1,9 +1,14 @@
-# xar
+# khar  🫏
 
-`xar` is a Rust HTTP delivery CLI with environment management, Lua hooks,
-headless automation, and an interactive terminal UI.
+`khar` is an open-source terminal HTTP client and API testing tool built in Rust
+with Ratatui for Linux and macOS. It has a keyboard-driven TUI for sending
+requests, inspecting responses, and managing reusable API collections and
+environments.
 
-The crates.io package is `xar-tui`; the installed binary remains `xar`.
+The name is Persian خر (donkey): a small, reliable courier that carries requests
+and brings back responses.
+
+The crates.io package is `khar`; the installed binary remains `khar`.
 
 ## Features
 
@@ -35,18 +40,18 @@ The crates.io package is `xar-tui`; the installed binary remains `xar`.
 
 ### Main TUI
 
-![xar main terminal UI](docs/screenshots/tui-main.png)
+![khar main terminal UI](docs/screenshots/tui-main.png)
 
-This PNG renders real 80×24 terminal capture content from `xar`. It shows
+This PNG renders real 80×24 terminal capture content from `khar`. It shows
 request history, response detail, command input, and status.
 
 [Raw terminal capture](docs/screenshots/tui-main.capture.txt)
 
 ### Command mode
 
-![xar command mode](docs/screenshots/tui-command.png)
+![khar command mode](docs/screenshots/tui-command.png)
 
-This PNG renders real 80×24 terminal capture content from `xar`. Command mode
+This PNG renders real 80×24 terminal capture content from `khar`. Command mode
 accepts a URL and submits it with Enter.
 
 [Raw terminal capture](docs/screenshots/tui-command.capture.txt)
@@ -62,27 +67,27 @@ accepts a URL and submits it with Enter.
 Install from crates.io:
 
 ```bash
-cargo install xar-tui --locked
+cargo install khar --locked
 ```
 
-The installed executable is named `xar`.
+The installed executable is named `khar`.
 
 Or build from this repository:
 
 ```bash
-git clone https://github.com/xar-tui/xar.git
-cd xar
+git clone https://github.com/khar-tui/khar.git
+cd khar
 cargo build --release
 ```
 
-The release binary is at `target/release/xar`.
+The release binary is at `target/release/khar`.
 
 ## Quick start
 
 Run without arguments to open the TUI:
 
 ```bash
-xar
+khar
 ```
 
 In the TUI:
@@ -99,37 +104,37 @@ In the TUI:
 Run CLI subcommands for scripts:
 
 ```bash
-xar send --url https://example.com
-xar inspect --item env
+khar send --url https://example.com
+khar inspect --item env
 ```
 
 Use headless JSON:
 
 ```bash
-xar --headless send --url https://example.com
+khar --headless send --url https://example.com
 ```
 
 Pipe JSON to a formatter:
 
 ```bash
-xar --headless send --url https://example.com | jq
+khar --headless send --url https://example.com | jq
 ```
 
 Load one hook for one invocation:
 
 ```bash
-xar --hook hooks/auth_header.lua send --url https://example.com
+khar --hook hooks/auth_header.lua send --url https://example.com
 ```
 
 Load a different configuration file:
 
 ```bash
-xar --config /path/to/xar.toml send --url https://example.com
+khar --config /path/to/khar.toml send --url https://example.com
 ```
 
 ## Configuration
 
-`xar` loads `config.toml` from the current directory, then overlays `.env`
+`khar` loads `config.toml` from the current directory, then overlays `.env`
 values. `--config <PATH>` replaces the default `config.toml` path.
 
 ### `config.toml`
@@ -212,25 +217,25 @@ Example scripts:
 Generated files:
 
 ```text
-target/debug/build/xar-*/out/completions/
+target/debug/build/khar-*/out/completions/
 ```
 
 ### Bash
 
-Copy `xar.bash` to:
+Copy `khar.bash` to:
 
 ```text
-~/.local/share/bash-completion/completions/xar
+~/.local/share/bash-completion/completions/khar
 ```
 
 Start a new shell.
 
 ### Zsh
 
-Copy `_xar` to a directory in `$fpath`, for example:
+Copy `_khar` to a directory in `$fpath`, for example:
 
 ```text
-~/.zfunc/_xar
+~/.zfunc/_khar
 ```
 
 Add:
@@ -243,10 +248,10 @@ to `~/.zshrc`, then start a new shell.
 
 ### Fish
 
-Copy `xar.fish` to:
+Copy `khar.fish` to:
 
 ```text
-~/.config/fish/completions/xar.fish
+~/.config/fish/completions/khar.fish
 ```
 
 Start a new shell.
@@ -256,8 +261,8 @@ Start a new shell.
 ### Setup
 
 ```bash
-git clone https://github.com/xar-tui/xar.git
-cd xar
+git clone https://github.com/khar-tui/khar.git
+cd khar
 cargo build
 ```
 
@@ -280,7 +285,7 @@ cargo test tui::layout::tests::layouts_80_by_24_without_overflow_or_overlap -- -
 Run headless JSON through a non-TTY pipe:
 
 ```bash
-xar --headless send --url https://example.com | jq
+khar --headless send --url https://example.com | jq
 ```
 
 ### Project structure
@@ -317,7 +322,7 @@ Keep `main.rs` minimal; place new modules under `src/`.
 Report bugs with:
 
 - Operating system and Rust version.
-- `xar --version` output.
+- `khar --version` output.
 - Exact command or TUI key sequence.
 - Expected and actual behavior.
 - Relevant error output.
