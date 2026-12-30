@@ -49,6 +49,7 @@ pub async fn execute_request(
     let response = request.send().await?;
     let status_code = response.status().as_u16();
     let body = response.text().await?;
+    hooks.apply_response(status_code, &body);
     let duration_ms = start.elapsed().as_millis();
 
     let request_record = RequestRecord {

@@ -77,6 +77,35 @@ fn request_hook_can_abort_request() {
     fs::remove_file(script).unwrap();
 }
 
+#[test]
+fn response_hook_receives_status_and_body_and_errors_do_not_fail_request() {
+    let server = MockServer::start();
+    let mock = server.mock(|when, then| {
+        when.method(GET).path("/response-hook");
+        then.status(202).body("response body");
+    });
+    let script = temp_hook_script(
+        r#"function on_response(status, body)
+            error("status=" .. status .. " body=" .. body)
+        end"#,
+    );
+
+    let mut cmd = Command::cargo_bin("the-courier").unwrap();
+    cmd.env("HOOK_SCRIPT", &script)
+        .env("RUST_LOG", "error")
+        .arg("--headless")
+        .arg("send")
+        .arg("--url")
+        .arg(server.url("/response-hook"));
+
+    cmd.assert()
+        .success()
+        .stderr(predicate::str::contains("Lua on_response error"))
+        .stderr(predicate::str::contains("status=202.0 body=response body"));
+    mock.assert();
+    fs::remove_file(script).unwrap();
+}
+
 fn temp_hook_script(source: &str) -> std::path::PathBuf {
     let nonce = SystemTime::now()
         .duration_since(UNIX_EPOCH)

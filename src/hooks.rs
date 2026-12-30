@@ -2,6 +2,7 @@ use crate::config::AppConfig;
 use crate::events::{AppEvent, AppEventSender};
 use crate::state::RequestRecord;
 use anyhow::{Context, Result, anyhow, bail};
+use log::error;
 use mlua::{Lua, Value};
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use std::fs;
@@ -106,6 +107,34 @@ impl Hooks {
         }
         *headers = updated;
         Ok(())
+    }
+
+    pub fn apply_response(&self, status_code: u16, body: &str) {
+        let Some(runner) = &self.runner else {
+            return;
+        };
+        let lua = runner.lua();
+        let on_response = match lua.globals().get::<Value>("on_response") {
+            Ok(on_response) => on_response,
+            Err(err) => {
+                error!("Lua on_response lookup error: {err}");
+                return;
+            }
+        };
+        if matches!(on_response, Value::Nil) {
+            return;
+        }
+
+        let on_response = match lua.globals().get::<mlua::Function>("on_response") {
+            Ok(on_response) => on_response,
+            Err(err) => {
+                error!("Lua on_response lookup error: {err}");
+                return;
+            }
+        };
+        if let Err(err) = on_response.call::<Value>((status_code as f64, body)) {
+            error!("Lua on_response error: {err}");
+        }
     }
 
     pub async fn apply_to(
