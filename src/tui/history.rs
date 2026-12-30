@@ -36,6 +36,7 @@ pub fn render_history(
             Constraint::Length(10),
         ],
     )
+    .header(Row::new(["#", "Method", "URL", "Status", "Time (ms)"]))
     .column_spacing(1)
     .row_highlight_style(Style::default().bg(Color::DarkGray));
 

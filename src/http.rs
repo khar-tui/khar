@@ -48,6 +48,16 @@ pub async fn execute_request(
 
     let response = request.send().await?;
     let status_code = response.status().as_u16();
+    let headers = response
+        .headers()
+        .iter()
+        .map(|(name, value)| {
+            (
+                name.as_str().to_string(),
+                value.to_str().unwrap_or("").to_string(),
+            )
+        })
+        .collect();
     let body = response.text().await?;
     hooks.apply_response(status_code, &body);
     let duration_ms = start.elapsed().as_millis();
@@ -56,6 +66,7 @@ pub async fn execute_request(
         method,
         url: target_url.clone(),
         status_code,
+        headers,
         body,
         duration_ms,
         hook_log: vec![format!("request sent to {}", target_url)],
