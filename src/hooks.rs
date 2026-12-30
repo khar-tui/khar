@@ -106,7 +106,7 @@ impl Hooks {
         let table = lua.create_table().map_err(|err| anyhow!("{err}"))?;
         for (name, value) in headers.iter() {
             let value = lua
-                .create_string(&value.as_bytes())
+                .create_string(value.as_bytes())
                 .map_err(|err| anyhow!("{err}"))?;
             table
                 .set(name.as_str(), value)
@@ -166,6 +166,25 @@ impl Hooks {
         if let Err(err) = on_response.call::<Value>((status_code as f64, body)) {
             error!("Lua on_response error: {err}");
         }
+    }
+}
+
+impl Hooks {
+    pub async fn apply_to(
+        &self,
+        record: &mut RequestRecord,
+        event_tx: &AppEventSender,
+    ) -> Result<()> {
+        let hook_message = if let Some(script) = &self.config.hook_script {
+            format!("hook script configured: {}", script)
+        } else {
+            "no hook configured".to_string()
+        };
+
+        record.hook_log.push(hook_message.clone());
+        let _ = event_tx.send(AppEvent::HookLog(hook_message)).await;
+
+        Ok(())
     }
 }
 
@@ -264,24 +283,5 @@ mod tests {
         let path = std::env::temp_dir().join(format!("xar-hook-snapshot-{nonce}.lua"));
         fs::write(&path, HOOK_SCRIPT).unwrap();
         path
-    }
-}
-
-impl Hooks {
-    pub async fn apply_to(
-        &self,
-        record: &mut RequestRecord,
-        event_tx: &AppEventSender,
-    ) -> Result<()> {
-        let hook_message = if let Some(script) = &self.config.hook_script {
-            format!("hook script configured: {}", script)
-        } else {
-            "no hook configured".to_string()
-        };
-
-        record.hook_log.push(hook_message.clone());
-        let _ = event_tx.send(AppEvent::HookLog(hook_message)).await;
-
-        Ok(())
     }
 }
