@@ -17,7 +17,7 @@ use crate::http::execute_request;
 use crate::state::RequestRecord;
 
 #[derive(Parser, Debug)]
-#[command(author, version, about = "The Courier CLI application", long_about = None)]
+#[command(author, version, about = "xar CLI application", long_about = None)]
 struct Cli {
     #[arg(long)]
     headless: bool,
@@ -78,7 +78,7 @@ async fn main() -> Result<()> {
 }
 
 async fn run(cli: Cli, config: &AppConfig, hooks: &Hooks, event_tx: AppEventSender) -> Result<()> {
-    info!("Starting Courier CLI");
+    info!("Starting xar CLI");
     debug!("CLI command: {:?}", cli.command);
 
     match cli.command {

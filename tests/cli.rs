@@ -4,7 +4,7 @@ use std::process::Command;
 
 #[test]
 fn inspect_command_outputs_item() {
-    let mut cmd = Command::cargo_bin("the-courier").unwrap();
+    let mut cmd = Command::cargo_bin("xar").unwrap();
     cmd.arg("inspect").arg("--item").arg("env");
 
     cmd.assert().success().stdout(predicate::str::contains(
@@ -14,7 +14,7 @@ fn inspect_command_outputs_item() {
 
 #[test]
 fn invalid_subcommand_errors() {
-    let mut cmd = Command::cargo_bin("the-courier").unwrap();
+    let mut cmd = Command::cargo_bin("xar").unwrap();
     cmd.arg("invalid");
 
     cmd.assert()
@@ -25,7 +25,7 @@ fn invalid_subcommand_errors() {
 
 #[test]
 fn no_args_launches_tui() {
-    let mut cmd = Command::cargo_bin("the-courier").unwrap();
+    let mut cmd = Command::cargo_bin("xar").unwrap();
 
     cmd.assert()
         .failure()

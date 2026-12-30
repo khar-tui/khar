@@ -1,6 +1,6 @@
 # Copilot Instructions
 
-This repository is a small Rust CLI application named `the-courier`.
+This repository is a small Rust CLI application named `xar`.
 
 ## Key facts
 

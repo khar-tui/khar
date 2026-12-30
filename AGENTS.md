@@ -2,7 +2,7 @@
 
 ## Project overview
 
-- Repository: `the-courier`
+- Repository: `xar`
 - Language: Rust
 - Package type: single binary crate
 - Entrypoint: `src/main.rs`

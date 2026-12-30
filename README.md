@@ -1,6 +1,6 @@
-# the-courier
+# xar
 
-`the-courier` is a small Rust CLI application for HTTP delivery, environment management, and interactive terminal workflows.
+`xar` is a small Rust CLI application for HTTP delivery, environment management, and interactive terminal workflows.
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@
 ## Setup
 
 ```bash
-cd the-courier
+cd xar
 cargo build
 ```
 
@@ -47,7 +47,7 @@ folder.
 
 ## Configuration
 
-`the-courier` loads config from `config.toml` and overlays values from `.env`.
+`xar` loads config from `config.toml` and overlays values from `.env`.
 
 ### `config.toml` schema
 
