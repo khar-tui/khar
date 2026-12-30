@@ -44,7 +44,7 @@ cargo run -- --headless send --url https://example.com
 ```toml
 base_url = "https://api.example.com"
 timeout_secs = 30
-hook_script = "scripts/hook.sh"
+hook_script = "hooks/auth_header.lua"
 
 default_headers = { Authorization = "Bearer TOKEN", "X-Env" = "prod" }
 ```
@@ -58,7 +58,7 @@ default_headers = { Authorization = "Bearer TOKEN", "X-Env" = "prod" }
 - `default_headers: HashMap<String, String>`
   - Headers added to every outgoing request.
 - `hook_script: Option<String>`
-  - Optional hook script reference used by the hook layer.
+  - Optional path to a Lua hook script.
 
 ### `.env` overrides
 
@@ -66,6 +66,62 @@ default_headers = { Authorization = "Bearer TOKEN", "X-Env" = "prod" }
 - `TIMEOUT_SECS`
 - `DEFAULT_HEADERS` (semicolon-separated `Key=Value;Key=Value` string)
 - `HOOK_SCRIPT`
+
+## Lua hooks
+
+Set `hook_script` in `config.toml` or `HOOK_SCRIPT` in `.env` to the path of a Lua
+script. The script is loaded once when the application starts. The Lua runtime is
+Lua 5.4.
+
+The script can define either or both of these global functions:
+
+```lua
+function on_request(url, headers)
+    -- Modify headers or return a string to abort the request.
+end
+
+function on_response(status, body)
+    -- Inspect the response.
+end
+```
+
+### `on_request(url, headers)`
+
+- `url` is the final request URL as a Lua string.
+- `headers` is a mutable Lua table containing the outgoing request headers.
+- Header names are strings and are normalized to lowercase by the HTTP layer.
+- Header values are strings.
+- Assigning a header value adds or replaces it:
+
+```lua
+headers["authorization"] = "Bearer TOKEN"
+```
+
+- To remove a header, assign `nil`:
+
+```lua
+headers["x-header-to-remove"] = nil
+```
+- A string return value aborts the request and is shown as the application error.
+  Returning `nil` or no value allows the request to continue.
+- Any other return type is ignored.
+- Request-hook errors abort the request.
+- Every header name and value must be a string. Invalid header values cause the
+  request to fail.
+
+### `on_response(status, body)`
+
+- `status` is the HTTP status code as a Lua number.
+- `body` is the response body as a Lua string.
+- `#body` returns the body length in bytes.
+- The callback's return value is ignored.
+- Response-hook errors are logged and do not fail the HTTP request.
+
+Lua's standard `print()` function writes to standard output. Example scripts are
+provided in [`hooks/`](hooks/):
+
+- [`auth_header.lua`](hooks/auth_header.lua) injects a bearer Authorization header.
+- [`log_response.lua`](hooks/log_response.lua) prints the status and body length.
 
 ## Notes
 
