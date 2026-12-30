@@ -1,0 +1,95 @@
+name: Release v1.0.0
+
+on:
+  push:
+    tags:
+      - "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            asset: xar-linux-x86_64
+          - name: macOS x64
+            os: macos-14
+            target: x86_64-apple-darwin
+            asset: xar-macos-x86_64
+          - name: macOS arm64
+            os: macos-14
+            target: aarch64-apple-darwin
+            asset: xar-macos-aarch64
+          - name: Windows x64
+            os: windows-2022
+            target: x86_64-pc-windows-msvc
+            asset: xar-windows-x86_64.exe
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build release binary
+        shell: bash
+        run: cargo build --release --target "${{ matrix.target }}" --bin xar
+      - name: Stage release binary
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [[ "${{ matrix.os }}" == windows-* ]]; then
+            cp "target/${{ matrix.target }}/release/xar.exe" "dist/${{ matrix.asset }}"
+          else
+            cp "target/${{ matrix.target }}/release/xar" "dist/${{ matrix.asset }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub release
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: xar-*
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: xar v1.0.0
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: dist/*
+          body: |
+            ## xar v1.0.0
+
+            `xar` is a Rust HTTP delivery CLI with environment management,
+            Lua hooks, headless automation, and interactive terminal UI.
+
+            ### Packages
+
+            - crates.io: https://crates.io/crates/xar-tui/1.0.0
+            - docs.rs: https://docs.rs/xar-tui/1.0.0/xar_tui/
+            - Source: https://github.com/xar-tui/xar/tree/v1.0.0
+
+            Install from crates.io:
+
+            ```bash
+            cargo install xar-tui --locked
+            ```
+
+            The installed executable is named `xar`.
