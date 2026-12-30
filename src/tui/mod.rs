@@ -6,6 +6,8 @@ use crossterm::{
 use ratatui::{Terminal, backend::CrosstermBackend};
 use std::io;
 
+pub mod layout;
+
 pub fn run() -> Result<()> {
     install_panic_hook();
     let _guard = TerminalGuard;
