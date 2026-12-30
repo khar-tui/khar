@@ -36,10 +36,6 @@ impl HookRunner {
         &self.lua
     }
 
-    pub fn script_path(&self) -> &Path {
-        &self.script_path
-    }
-
     pub fn reload(&mut self) -> Result<()> {
         let source = match fs::read_to_string(&self.script_path) {
             Ok(source) => source,
@@ -78,7 +74,7 @@ impl Hooks {
         let runner = config
             .hook_script
             .as_ref()
-            .map(|script| HookRunner::new(script))
+            .map(HookRunner::new)
             .transpose()?;
         Ok(Self {
             config: config.clone(),
