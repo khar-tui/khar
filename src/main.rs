@@ -20,6 +20,10 @@ struct Cli {
     #[arg(long)]
     headless: bool,
 
+    /// Lua hook script to load for this invocation
+    #[arg(long, global = true, value_name = "SCRIPT")]
+    hook: Option<String>,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -43,9 +47,12 @@ enum Commands {
 #[tokio::main]
 async fn main() -> Result<()> {
     env_logger::init();
-    let config = AppConfig::load()?;
-    let hooks = Hooks::init(&config)?;
     let cli = Cli::parse();
+    let mut config = AppConfig::load()?;
+    if let Some(hook_script) = &cli.hook {
+        config.hook_script = Some(hook_script.clone());
+    }
+    let hooks = Hooks::init(&config)?;
     debug!("Parsed CLI args: {:?}", cli);
 
     let (event_tx, event_rx) = channel();

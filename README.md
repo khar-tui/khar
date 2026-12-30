@@ -35,6 +35,16 @@ For non-interactive or CI-friendly output, use `--headless`.
 cargo run -- --headless send --url https://example.com
 ```
 
+To load a Lua hook for one invocation, pass `--hook` with the script path:
+
+```bash
+cargo run -- --hook hooks/auth_header.lua send --url https://example.com
+```
+
+`--hook` overrides `hook_script` from `config.toml` and `HOOK_SCRIPT` from `.env`
+for that invocation. Example scripts are available in the [`hooks/`](hooks/)
+folder.
+
 ## Configuration
 
 `the-courier` loads config from `config.toml` and overlays values from `.env`.
@@ -69,9 +79,10 @@ default_headers = { Authorization = "Bearer TOKEN", "X-Env" = "prod" }
 
 ## Lua hooks
 
-Set `hook_script` in `config.toml` or `HOOK_SCRIPT` in `.env` to the path of a Lua
-script. The script is loaded once when the application starts. The Lua runtime is
-Lua 5.4.
+Set `hook_script` in `config.toml`, `HOOK_SCRIPT` in `.env`, or pass `--hook`
+with the script path. `--hook` overrides the other two settings for that
+invocation. The script is loaded once when the application starts. The Lua
+runtime is Lua 5.4.
 
 The script can define either or both of these global functions:
 

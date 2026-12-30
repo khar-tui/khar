@@ -56,6 +56,33 @@ fn request_hook_mutates_headers() {
 }
 
 #[test]
+fn hook_flag_overrides_hook_script_environment() {
+    let server = MockServer::start();
+    let mock = server.mock(|when, then| {
+        when.method(GET).path("/flag-hook").header("x-hook", "flag");
+        then.status(200).body("ok");
+    });
+    let script = temp_hook_script(
+        r#"function on_request(url, headers)
+            headers["x-hook"] = "flag"
+        end"#,
+    );
+
+    let mut cmd = Command::cargo_bin("the-courier").unwrap();
+    cmd.env("HOOK_SCRIPT", "/definitely/missing/hook.lua")
+        .arg("--hook")
+        .arg(&script)
+        .arg("--headless")
+        .arg("send")
+        .arg("--url")
+        .arg(server.url("/flag-hook"));
+
+    cmd.assert().success();
+    mock.assert();
+    fs::remove_file(script).unwrap();
+}
+
+#[test]
 fn request_hook_can_abort_request() {
     let server = MockServer::start();
     let script = temp_hook_script(
