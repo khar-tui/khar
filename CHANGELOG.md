@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- Added a default ratatui TUI with raw-mode terminal setup and panic-safe
+  terminal restoration.
+- Added three-pane layout with request history, response detail, and
+  command/status bars.
+- Added history table rendering with status colors, URL truncation, and row
+  selection.
+- Added response detail with headers, scrollable body, and hook log entries.
+- Added editable command input with URL request submission.
+- Added keybindings for history navigation, pane focus, detail scrolling,
+  Lua hook reload, help overlay, and quit.
+- Added asynchronous Lua hook reload from disk on the Tokio blocking thread
+  pool, with `[hook reloaded]` and `[hook error: ...]` status messages.
+- Added response headers to request records.
+
+### Changed
+
+- Made the TUI the default entry point when no CLI arguments are supplied.
+- Kept CLI subcommands available for scripted and headless use.
+- Renamed the package and binary from `the-courier` to `xar`.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added

@@ -22,28 +22,45 @@ cargo install --path .
 
 ## Usage
 
-The TUI is now the default interface. Run the app normally to start the terminal UI.
+The TUI is the default interface. Run `xar` with no arguments to start it:
+
+```bash
+cargo run
+```
+
+The TUI opens with request history on the left, response detail on the right,
+and command/status bars at the bottom.
+
+- `:` enters command mode. Type a URL and press Enter to fire a request.
+- `j` / `k` navigate history rows.
+- `Tab` cycles focus between history, detail, and input panes.
+- `Up` / `Down` scroll the detail pane when detail has focus.
+- `r` reloads the configured Lua hook script from disk.
+- `?` toggles the keybinding help overlay.
+- `q` quits and restores the terminal.
+
+CLI subcommands remain available when arguments are supplied:
 
 ```bash
 cargo run -- send --url https://example.com
 cargo run -- inspect --item env
 ```
 
-For non-interactive or CI-friendly output, use `--headless`.
+Use `--headless` for non-interactive or CI-friendly output:
 
 ```bash
 cargo run -- --headless send --url https://example.com
 ```
 
-To load a Lua hook for one invocation, pass `--hook` with the script path:
+Load a Lua hook for one invocation with `--hook`:
 
 ```bash
 cargo run -- --hook hooks/auth_header.lua send --url https://example.com
 ```
 
-`--hook` overrides `hook_script` from `config.toml` and `HOOK_SCRIPT` from `.env`
-for that invocation. Example scripts are available in the [`hooks/`](hooks/)
-folder.
+`--hook` overrides `hook_script` from `config.toml` and `HOOK_SCRIPT` from
+`.env` for that invocation. Example scripts are available in the
+[`hooks/`](hooks/) folder.
 
 ## Configuration
 
@@ -81,8 +98,8 @@ default_headers = { Authorization = "Bearer TOKEN", "X-Env" = "prod" }
 
 Set `hook_script` in `config.toml`, `HOOK_SCRIPT` in `.env`, or pass `--hook`
 with the script path. `--hook` overrides the other two settings for that
-invocation. The script is loaded once when the application starts. The Lua
-runtime is Lua 5.4.
+invocation. The script loads when the application starts. In the TUI, press `r` to reload
+the script from disk without restarting. The Lua runtime is Lua 5.4.
 
 The script can define either or both of these global functions:
 
