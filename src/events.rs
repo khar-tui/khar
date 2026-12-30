@@ -1,4 +1,5 @@
 use crate::state::RequestRecord;
+use std::sync::{Arc, Mutex};
 use tokio::sync::mpsc;
 
 pub type AppEventSender = mpsc::Sender<AppEvent>;
@@ -19,6 +20,7 @@ pub enum AppEvent {
 #[derive(Debug, Default)]
 pub struct AppState {
     pub last_request: Option<RequestRecord>,
+    pub records: Vec<RequestRecord>,
     pub hook_logs: Vec<String>,
     pub last_error: Option<String>,
     pub quit: bool,
@@ -28,6 +30,7 @@ impl AppState {
     pub fn apply(&mut self, event: AppEvent) {
         match event {
             AppEvent::RequestCompleted(record) => {
+                self.records.push(record.clone());
                 self.last_request = Some(record);
             }
             AppEvent::HookLog(log) => {
@@ -43,15 +46,14 @@ impl AppState {
     }
 }
 
-pub async fn run_event_loop(mut rx: AppEventReceiver) {
-    let mut state = AppState::default();
-
+pub async fn run_event_loop(mut rx: AppEventReceiver, state: Arc<Mutex<AppState>>) {
     while let Some(event) = rx.recv().await {
+        let mut state = state.lock().unwrap();
         state.apply(event);
         if state.quit {
             break;
         }
     }
 
-    log::debug!("event loop completed with state = {:?}", state);
+    log::debug!("event loop completed");
 }

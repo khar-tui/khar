@@ -6,6 +6,7 @@ use crossterm::{
 use ratatui::{Terminal, backend::CrosstermBackend};
 use std::io;
 
+pub mod history;
 pub mod layout;
 
 pub fn run() -> Result<()> {

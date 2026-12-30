@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use log::{debug, error, info};
 use serde_json::to_string_pretty;
+use std::sync::{Arc, Mutex};
 
 mod config;
 mod events;
@@ -60,7 +61,8 @@ async fn main() -> Result<()> {
     debug!("Parsed CLI args: {:?}", cli);
 
     let (event_tx, event_rx) = channel();
-    let event_loop = tokio::spawn(events::run_event_loop(event_rx));
+    let state = Arc::new(Mutex::new(events::AppState::default()));
+    let event_loop = tokio::spawn(events::run_event_loop(event_rx, state));
 
     if let Err(err) = run(cli, &config, &hooks, event_tx.clone()).await {
         error!("Application error: {}", err);
