@@ -39,6 +39,33 @@ impl HookRunner {
     pub fn script_path(&self) -> &Path {
         &self.script_path
     }
+
+    pub fn reload(&mut self) -> Result<()> {
+        let source = match fs::read_to_string(&self.script_path) {
+            Ok(source) => source,
+            Err(err) => {
+                self.lua = Lua::new();
+                return Err(anyhow!(
+                    "failed to read hook script {}: {err}",
+                    self.script_path.display()
+                ));
+            }
+        };
+        let lua = Lua::new();
+        let result = lua
+            .load(&source)
+            .set_name(self.script_path.display().to_string())
+            .exec();
+        if let Err(err) = result {
+            self.lua = Lua::new();
+            return Err(anyhow!(
+                "failed to execute hook script {}: {err}",
+                self.script_path.display()
+            ));
+        }
+        self.lua = lua;
+        Ok(())
+    }
 }
 
 pub struct Hooks {
@@ -59,14 +86,12 @@ impl Hooks {
         })
     }
 
-    pub fn reload(&mut self) -> Result<()> {
-        self.runner = self
-            .config
-            .hook_script
-            .as_ref()
-            .map(|script| HookRunner::new(script))
-            .transpose()?;
-        Ok(())
+    pub fn take_runner(&mut self) -> Option<HookRunner> {
+        self.runner.take()
+    }
+
+    pub fn replace_runner(&mut self, runner: HookRunner) {
+        self.runner = Some(runner);
     }
 
     pub fn apply_request(&self, url: &str, headers: &mut HeaderMap) -> Result<()> {

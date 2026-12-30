@@ -1,7 +1,7 @@
 use crate::{
     config::AppConfig,
     events::{AppEvent, channel},
-    hooks::Hooks,
+    hooks::{HookRunner, Hooks},
     http::execute_request,
 };
 use anyhow::Result;
@@ -41,6 +41,7 @@ pub async fn run() -> Result<()> {
     let mut detail_offset = 0u16;
     let mut focus = Focus::History;
     let mut input = input::InputState::default();
+    let mut reload_task: Option<tokio::task::JoinHandle<(HookRunner, Result<()>)>> = None;
 
     loop {
         terminal.draw(|frame| {
@@ -84,10 +85,19 @@ pub async fn run() -> Result<()> {
                     input::Action::DetailDown if matches!(focus, Focus::Detail) => {
                         detail_offset = detail_offset.saturating_add(1);
                     }
-                    input::Action::ReloadHooks => match hooks.reload() {
-                        Ok(()) => input.set_status("Lua hook script reloaded"),
-                        Err(err) => input.set_status(format!("Hook reload failed: {err}")),
-                    },
+                    input::Action::ReloadHooks => {
+                        if reload_task.is_some() {
+                            input.set_status("[hook error: reload already in progress]");
+                        } else if let Some(runner) = hooks.take_runner() {
+                            reload_task = Some(tokio::task::spawn_blocking(move || {
+                                let mut runner = runner;
+                                let result = runner.reload();
+                                (runner, result)
+                            }));
+                        } else {
+                            input.set_status("[hook error: no Lua hook script configured]");
+                        }
+                    }
                     input::Action::Submit(url) => {
                         match execute_request(&url, &config, &hooks, &event_tx).await {
                             Ok(mut record) => {
@@ -95,6 +105,23 @@ pub async fn run() -> Result<()> {
                                     input.set_status(format!("Hook apply failed: {err}"));
                                 } else {
                                     input.set_status(format!("Request completed: {}", record.url));
+                                }
+
+                                if reload_task.as_ref().is_some_and(|task| task.is_finished()) {
+                                    let task = reload_task.take().unwrap();
+                                    match task.await {
+                                        Ok((runner, Ok(()))) => {
+                                            hooks.replace_runner(runner);
+                                            input.set_status("[hook reloaded]");
+                                        }
+                                        Ok((runner, Err(err))) => {
+                                            hooks.replace_runner(runner);
+                                            input.set_status(format!("[hook error: {err}]"));
+                                        }
+                                        Err(err) => {
+                                            input.set_status(format!("[hook error: {err}]"))
+                                        }
+                                    }
                                 }
                             }
                             Err(err) => {
