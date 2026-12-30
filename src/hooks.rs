@@ -136,7 +136,107 @@ impl Hooks {
             error!("Lua on_response error: {err}");
         }
     }
+}
 
+#[cfg(test)]
+mod tests {
+    use super::HookRunner;
+    use insta::assert_snapshot;
+    use mlua::Value;
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    const HOOK_SCRIPT: &str = r#"
+    function on_request(url, headers)
+        local signature = string.format(
+            "on_request(%q, {x-original=%q,x-second=%q})",
+            url,
+            headers["x-original"],
+            headers["x-second"]
+        )
+        headers["x-added"] = "added"
+        return signature .. "|output=" .. headers["x-original"] .. ":" .. headers["x-added"]
+    end
+
+    function on_response(status, body)
+        return string.format(
+            "on_response(%s, %q)|output=%s",
+            status,
+            body,
+            body
+        )
+    end
+    "#;
+
+    #[test]
+    fn request_hook_snapshot() {
+        let script_path = temp_hook_script();
+        let runner = HookRunner::new(&script_path).unwrap();
+        fs::remove_file(script_path).unwrap();
+        let lua = runner.lua();
+        let on_request = lua.globals().get::<mlua::Function>("on_request").unwrap();
+        let headers = lua.create_table().unwrap();
+        headers.set("x-original", "original").unwrap();
+        headers.set("x-second", "second").unwrap();
+
+        let output = on_request
+            .call::<Value>(("https://example.test/path?q=1", headers.clone()))
+            .unwrap();
+        let Value::String(output) = output else {
+            panic!("on_request should return a string");
+        };
+
+        let mut updated_headers = Vec::new();
+        for pair in headers.pairs::<Value, Value>() {
+            let (name, value) = pair.unwrap();
+            let (Value::String(name), Value::String(value)) = (name, value) else {
+                panic!("header names and values should be strings");
+            };
+            updated_headers.push(format!(
+                "{}={}",
+                name.to_string_lossy(),
+                value.to_string_lossy()
+            ));
+        }
+        updated_headers.sort();
+
+        assert_snapshot!(format!(
+            "on_request output:\n{}\nmutated headers:\n{}",
+            output.to_string_lossy(),
+            updated_headers.join("\n")
+        ));
+    }
+
+    #[test]
+    fn response_hook_snapshot() {
+        let script_path = temp_hook_script();
+        let runner = HookRunner::new(&script_path).unwrap();
+        fs::remove_file(script_path).unwrap();
+        let lua = runner.lua();
+        let on_response = lua.globals().get::<mlua::Function>("on_response").unwrap();
+
+        let output = on_response
+            .call::<Value>((202.0_f64, "response body"))
+            .unwrap();
+        let Value::String(output) = output else {
+            panic!("on_response should return a string");
+        };
+
+        assert_snapshot!(format!("on_response output:\n{}", output.to_string_lossy()));
+    }
+
+    fn temp_hook_script() -> std::path::PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!("courier-hook-snapshot-{nonce}.lua"));
+        fs::write(&path, HOOK_SCRIPT).unwrap();
+        path
+    }
+}
+
+impl Hooks {
     pub async fn apply_to(
         &self,
         record: &mut RequestRecord,

@@ -1,0 +1,6 @@
+---
+source: src/hooks.rs
+expression: "format!(\"on_response output:\\n{}\", output.to_string_lossy())"
+---
+on_response output:
+on_response(202.0, "response body")|output=response body

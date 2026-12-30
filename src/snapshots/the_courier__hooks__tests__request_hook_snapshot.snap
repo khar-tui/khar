@@ -1,0 +1,10 @@
+---
+source: src/hooks.rs
+expression: "format!(\"on_request output:\\n{}\\nmutated headers:\\n{}\",\noutput.to_string_lossy(), updated_headers.join(\"\\n\"))"
+---
+on_request output:
+on_request("https://example.test/path?q=1", {x-original="original",x-second="second"})|output=original:added
+mutated headers:
+x-added=added
+x-original=original
+x-second=second
